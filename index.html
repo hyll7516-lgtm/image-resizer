@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이미지 사이즈 변환기</title>
+<style>
+  body{font-family:-apple-system,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}
+  h1{font-size:24px}
+  .drop{border:2px dashed #bbb;border-radius:12px;padding:40px;text-align:center;cursor:pointer}
+  .drop:hover{border-color:#888}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;align-items:center}
+  label{font-size:14px}
+  input[type=number]{width:90px;padding:8px;border:1px solid #ccc;border-radius:8px}
+  select{padding:8px;border:1px solid #ccc;border-radius:8px}
+  button{padding:10px 20px;border:0;border-radius:8px;background:#222;color:#fff;cursor:pointer;font-size:15px}
+  button:disabled{background:#aaa}
+  #preview{max-width:100%;margin-top:16px;border-radius:8px}
+  .preset{padding:6px 12px;border:1px solid #ccc;border-radius:20px;background:#fff;color:#222;font-size:13px}
+</style>
+</head>
+<body>
+<h1>이미지 사이즈 변환기</h1>
+<p>그림 이미지를 원하는 사이즈로 바꿔서 다운로드하세요. 파일은 서버로 전송되지 않고 브라우저에서만 처리됩니다.</p>
+<div class="drop" id="drop">이미지를 끌어다 놓거나 클릭해서 선택하세요</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="row">
+  <button class="preset" data-w="1080" data-h="1080">인스타 정사각 1080×1080</button>
+  <button class="preset" data-w="1080" data-h="1350">인스타 세로 1080×1350</button>
+  <button class="preset" data-w="1920" data-h="1080">가로 1920×1080</button>
+  <button class="preset" data-w="800" data-h="800">800×800</button>
+</div>
+<div class="row">
+  <label>너비 <input type="number" id="w" value="1080"></label>
+  <label>높이 <input type="number" id="h" value="1080"></label>
+  <label><input type="checkbox" id="keep" checked> 비율 유지</label>
+  <label>형식
+    <select id="fmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select>
+  </label>
+</div>
+<button id="download" disabled>변환해서 다운로드</button>
+<img id="preview" alt="">
+<script>
+const drop=document.getElementById('drop'),file=document.getElementById('file');
+let img=null,name='image';
+drop.onclick=()=>file.click();
+drop.ondragover=e=>e.preventDefault();
+drop.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
+file.onchange=()=>load(file.files[0]);
+function load(f){if(!f)return;name=f.name.replace(/\.[^.]+$/,'');
+  const url=URL.createObjectURL(f);img=new Image();
+  img.onload=()=>{document.getElementById('preview').src=url;
+    document.getElementById('w').value=img.naturalWidth;
+    document.getElementById('h').value=img.naturalHeight;
+    document.getElementById('download').disabled=false;};
+  img.src=url;}
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{
+  document.getElementById('w').value=b.dataset.w;
+  document.getElementById('h').value=b.dataset.h;});
+document.getElementById('w').oninput=e=>{if(img&&document.getElementById('keep').checked)
+  document.getElementById('h').value=Math.round(e.target.value*img.naturalHeight/img.naturalWidth);};
+document.getElementById('download').onclick=()=>{
+  const w=+document.getElementById('w').value,h=+document.getElementById('h').value;
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';
+  if(document.getElementById('fmt').value==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);}
+  ctx.drawImage(img,0,0,w,h);
+  const a=document.createElement('a');
+  const ext=document.getElementById('fmt').value.split('/')[1].replace('jpeg','jpg');
+  a.download=name+'-'+w+'x'+h+'.'+ext;a.href=c.toDataURL(document.getElementById('fmt').value,0.92);a.click();};
+</script>
+</body>
+</html>
